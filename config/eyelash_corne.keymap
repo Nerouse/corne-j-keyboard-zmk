@@ -42,14 +42,117 @@
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&rgb_ug RGB_BRI>, <&rgb_ug RGB_BRD>;
+    };/*
+ * Corne-J (eyelash_corne) - Cheapino V2 "sticky" layout replica.
+ * Board: eyelash_corne_left / eyelash_corne_right   Shield: nice_view
+ *
+ * 48 keymap positions = 42 keys + 5-way switch (5) + roller click (1).
+ *
+ * 0 BASE     QWERTY (cheapino core on the inner 5 columns)
+ * 1 NUMBERS  left = symbols, right = numpad
+ * 2 NAV      sticky modifiers, arrows, F4/F5/F11, mouse/F-key toggles
+ * 3 M_FLAG   empty flag layer  (NAV + tap F)
+ * 4 MOUSE    mouse keys        (conditional: NAV + M_FLAG)
+ * 5 F_FLAG   empty flag layer  (NAV + tap D)
+ * 6 FKEYS    F1..F12           (conditional: NAV + F_FLAG)
+ *
+ * Roller   = per-layer media/scroll/volume knob (see sensor-bindings).
+ * 5-way    = mouse movement on every layer; click = left click.
+ * Outer columns keep TAB / Shift-Caps / Ctrl and BSPC / ' / Esc.
+ */
+
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 1200  // 600
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 25   // 10
+
+#include <input/processors.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/pointing.h>
+#include <dt-bindings/zmk/rgb.h>
+
+#define BASE    0
+#define NUMBERS 1
+#define NAV     2
+#define M_FLAG  3
+#define MOUSE   4
+#define F_FLAG  5
+#define FKEYS   6
+
+&mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
+
+&msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
+
+&msc {
+    acceleration-exponent = <1>;      // 0
+    time-to-max-speed-ms = <100>;       // 300
+    delay-ms = <0>;                   // 0
+};
+
+&mmv {
+    time-to-max-speed-ms = <500>;
+    acceleration-exponent = <1>;
+    trigger-period-ms = <16>;
+};
+
+&soft_off { hold-time-ms = <2000>; };
+
+/* Sticky modifiers: longer than the 1 s default. */
+&sk { release-after-ms = <1500>; };
+
+/ {
+    behaviors {
+        td0: td0 {
+            compatible = "zmk,behavior-tap-dance";
+            display-name = "Shift/Caps Lock Tap Dance";
+            #binding-cells = <0>;
+            bindings = <&kp LEFT_SHIFT>, <&kp CAPS>;
+        };
     };
 
+    rgb_encoder: rgb_encoder {
+        compatible = "zmk,behavior-sensor-rotate";
+        #sensor-binding-cells = <0>;
+        bindings = <&rgb_ug RGB_BRI>, <&rgb_ug RGB_BRD>;
+    };
+
+    /* Roller on BASE = vertical scroll (right = down, left = up). */
     scroll_encoder: scroll_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
 
         tap-ms = <100>;
+    };
+
+    /* MOUSE and FKEYS exist only while NAV is held -> auto-reset on release. */
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+        nav_mouse { if-layers = <NAV M_FLAG>; then-layer = <MOUSE>; };
+        nav_fkeys { if-layers = <NAV F_FLAG>; then-layer = <FKEYS>; };
+    };
+
+    /* NAV roller click = open the keymapping site (Windows: Win+R, URL, Enter). */
+    macros {
+        m_site: m_site {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <80>;
+            tap-ms = <40>;
+            bindings =
+                <&macro_press &kp LGUI>,
+                <&macro_tap &kp R>,
+                <&macro_release &kp LGUI>,
+                <&macro_tap &kp H &kp T &kp T &kp P &kp S &kp COLON &kp FSLH &kp FSLH
+                             &kp N &kp E &kp R &kp O &kp U &kp S &kp E &kp DOT
+                             &kp G &kp I &kp T &kp H &kp U &kp B &kp DOT
+                             &kp I &kp O &kp FSLH
+                             &kp C &kp H &kp E &kp A &kp P &kp I &kp N &kp O &kp MINUS
+                             &kp C &kp H &kp E &kp A &kp T &kp S &kp H &kp E &kp E &kp T &kp FSLH>,
+                <&macro_tap &kp RET>;
+        };
     };
 
     combos {
@@ -63,51 +166,91 @@
 
     keymap {
         compatible = "zmk,keymap";
-
-        default_layer {
-            display-name = "QWERTY";
+        base {
+            display-name = "BASE";
             bindings = <
-&kp TAB    &kp Q  &kp W  &kp E     &kp R  &kp T                               &kp UP                &kp Y        &kp U  &kp I      &kp O    &kp P     &kp BSPC
-&td0       &kp A  &kp S  &kp D     &kp F  &kp G                     &kp LEFT  &kp ENTER  &kp RIGHT  &kp H        &kp J  &kp K      &kp L    &kp SEMI  &kp SQT
-&kp LCTRL  &kp Z  &kp X  &kp C     &kp V  &kp B        &kp SPACE              &kp DOWN              &kp N        &kp M  &kp COMMA  &kp DOT  &kp FSLH  &kp ESC
-                         &kp LGUI  &mo 1  &lt 3 SPACE                                               &lt 3 ENTER  &mo 2  &kp RALT
-            >;
-
-            sensor-bindings = <&inc_dec_kp C_VOLUME_UP C_VOL_DN>;
-        };
-
-        lower_layer {
-            display-name = "NUMBER";
-            bindings = <
-&trans  &kp N1           &kp N2          &kp N3        &kp N4        &kp N5                                         &mmv MOVE_UP                     &kp N6           &kp N7           &kp N8           &kp N9           &kp N0    &kp BSPC
-&trans  &bt BT_CLR_ALL   &bt BT_SEL 0    &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3                   &mmv MOVE_LEFT  &mkp LCLK       &mmv MOVE_RIGHT  &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &kp HOME  &kp PG_UP
-&trans  &rgb_ug RGB_OFF  &rgb_ug RGB_ON  &trans        &trans        &rgb_ug RGB_EFF  &kp C_MUTE                    &mmv MOVE_DOWN                   &rgb_ug RGB_EFR  &rgb_ug RGB_SPI  &rgb_ug RGB_BRI  &rgb_ug RGB_BRD  &kp END   &kp PG_DN
-                                         &trans        &trans        &trans                                                                          &kp INS          &kp DEL          &trans
+&kp TAB   &kp Q   &kp W   &kp E   &kp R   &kp T          &mmv MOVE_UP              &kp Y   &kp U   &kp I      &kp O    &kp P     &kp BSPC
+&td0      &kp A   &kp S   &kp D   &kp F   &kp G          &mmv MOVE_LEFT  &mkp LCLK  &mmv MOVE_RIGHT  &kp H   &kp J   &kp K      &kp L    &kp SEMI  &kp SQT
+&kp LCTRL &kp Z   &kp X   &kp C   &kp V   &kp B          &kp C_PP                  &mmv MOVE_DOWN  &kp N   &kp M   &kp COMMA  &kp DOT  &kp FSLH  &kp ESC
+                                   &mo NUMBERS  &mo NAV  &kp RET            &kp LSHFT  &kp SPACE  &kp BSPC
             >;
 
             sensor-bindings = <&scroll_encoder>;
         };
 
-        raise_layer {
-            display-name = "SYMBOL";
+        numbers {
+            display-name = "NUMBERS";
             bindings = <
-&trans  &kp EXCL      &kp AT        &kp HASH   &kp DLLR   &kp PRCNT                            &mmv MOVE_UP                     &kp CARET  &kp AMPS   &kp ASTRK  &kp LPAR  &kp RPAR  &kp BSPC
-&trans  &bt BT_CLR    &mkp LCLK     &mkp MCLK  &mkp RCLK  &mkp MB4             &mmv MOVE_LEFT  &mkp LCLK       &mmv MOVE_RIGHT  &kp MINUS  &kp EQUAL  &kp LBKT   &kp RBKT  &kp BSLH  &kp GRAVE
-&trans  &out OUT_USB  &out OUT_BLE  &none      &none      &mkp MB5   &trans                    &mmv MOVE_DOWN                   &kp UNDER  &kp PLUS   &kp LBRC   &kp RBRC  &kp PIPE  &kp TILDE
-                                    &trans     &trans     &kp SPACE                                                             &kp RET    &trans     &trans
+&studio_unlock  &kp LBKT  &kp RBKT  &kp LPAR  &kp RPAR  &kp EQUAL      &mmv MOVE_UP              &kp UNDER  &kp N7  &kp N8  &kp N9  &kp ASTRK  &trans
+&trans          &kp PIPE  &kp BSLH  &kp DQT   &kp SQT   &kp EXCL       &mmv MOVE_LEFT  &mkp LCLK  &mmv MOVE_RIGHT  &kp MINUS  &kp N4  &kp N5  &kp N6  &kp FSLH  &trans
+&trans          &kp LT    &kp GT    &kp LBRC  &kp RBRC  &kp QMARK      &kp C_PP                  &mmv MOVE_DOWN  &kp N0  &kp N1  &kp N2  &kp N3  &kp DOT  &trans
+                                                       &trans  &trans  &trans            &trans  &trans  &trans
             >;
 
-            sensor-bindings = <&scroll_encoder>;
+            sensor-bindings = <&inc_dec_kp C_PREV C_NEXT>;
         };
 
-        layer_3 {
-            display-name = "Fn";
+        nav {
+            display-name = "NAV";
             bindings = <
-&studio_unlock  &kp F1      &kp F2     &kp F3       &kp F4     &kp F5                                  &mmv MOVE_UP                     &kp F6       &kp F7     &kp F8       &kp F9      &kp F10          &kp F11
-&trans          &trans      &mkp LCLK  &mkp MCLK    &mkp RCLK  &mkp MB4                &mmv MOVE_LEFT  &mkp LCLK       &mmv MOVE_RIGHT  &bootloader  &mkp LCLK  &mkp MCLK    &mkp RCLK   &kp PRINTSCREEN  &kp F12
-&trans          &sys_reset  &trans     &bootloader  &trans     &mkp MB5  &kp C_MUTE                    &mmv MOVE_DOWN                   &trans       &trans     &bootloader  &sys_reset  &kp SCROLLLOCK   &kp PAUSE_BREAK
-                                       &trans       &trans     &trans                                                                   &trans       &trans     &trans
+&trans  &sk LGUI   &sk LCTRL   &sk LALT    &kp TAB     &kp ESC    &mmv MOVE_UP              &kp LG(LS(S))  &kp PG_DN  &kp PG_UP  &kp DEL  &kp LC(BSPC)  &trans
+&trans  &sk LSHFT  &kp F4      &tog F_FLAG &tog M_FLAG &kp F5     &mmv MOVE_LEFT  &mkp LCLK  &mmv MOVE_RIGHT  &kp LEFT  &kp DOWN  &kp UP  &kp RIGHT  &kp INS  &trans
+&trans  &kp CAPS   &kp LC(X)   &kp LC(C)   &kp LC(V)   &kp F11    &m_site                   &mmv MOVE_DOWN  &kp HOME  &kp END  &trans  &trans  &kp LG(H)  &trans
+                                                       &trans  &trans  &trans            &trans  &trans  &trans
             >;
+
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        m_flag {
+            display-name = "M_FLAG";
+            bindings = <
+&trans &trans &trans &trans &trans &trans   &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans &trans &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans   &trans   &trans &trans &trans &trans &trans &trans
+                                            &trans &trans &trans   &trans &trans &trans
+            >;
+
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        mouse {
+            display-name = "MOUSE";
+            bindings = <
+&trans &trans &trans &trans &trans &trans   &mmv MOVE_UP   &msc SCRL_LEFT  &msc SCRL_DOWN  &msc SCRL_UP  &msc SCRL_RIGHT  &trans &trans
+&trans &trans &trans &trans &trans &trans   &mmv MOVE_LEFT &mkp LCLK &mmv MOVE_RIGHT   &mmv MOVE_LEFT  &mmv MOVE_DOWN  &mmv MOVE_UP  &mmv MOVE_RIGHT  &trans &trans
+&trans &trans &trans &trans &trans &trans   &kp C_PP   &mmv MOVE_DOWN   &mkp MCLK  &mkp LCLK  &mkp RCLK  &trans &trans &trans
+                                            &trans &trans &trans   &trans &trans &trans
+            >;
+
+            sensor-bindings = <&inc_dec_kp C_PREV C_NEXT>;
+        };
+
+        f_flag {
+            display-name = "F_FLAG";
+            bindings = <
+&trans &trans &trans &trans &trans &trans   &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans &trans &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans   &trans   &trans &trans &trans &trans &trans &trans
+                                            &trans &trans &trans   &trans &trans &trans
+            >;
+
+            sensor-bindings = <&inc_dec_kp C_PREV C_NEXT>;
+        };
+
+        fkeys {
+            display-name = "FKEYS";
+            bindings = <
+&trans &trans &trans &trans &trans &trans   &mmv MOVE_UP   &kp F12  &kp F7  &kp F8  &kp F9  &trans &trans
+&trans &trans &trans &trans &trans &trans   &mmv MOVE_LEFT &mkp LCLK &mmv MOVE_RIGHT   &kp F11  &kp F4  &kp F5  &kp F6  &trans &trans
+&trans &trans &trans &trans &trans &trans   &kp C_PP   &mmv MOVE_DOWN   &kp F10  &kp F1  &kp F2  &kp F3  &trans &trans
+                                            &trans &trans &trans   &trans &trans &trans
+            >;
+
+            sensor-bindings = <&inc_dec_kp C_PREV C_NEXT>;
+        };
+    };
+};
 
             sensor-bindings = <&scroll_encoder>;
         };
