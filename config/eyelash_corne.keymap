@@ -13,7 +13,9 @@
  * 6 FKEYS    F1..F12           (conditional: NAV + F_FLAG)
  *
  * Roller   = per-layer media/scroll/volume knob (see sensor-bindings).
- * 5-way    = mouse movement on every layer; click = left click.
+ * 5-way    = mouse on every layer EXCEPT FKEYS, where it drives Bluetooth:
+ *            up = BT_CLR, left = BT_PRV, right = BT_NXT, down = BT_CLR_ALL,
+ *            centre = OUT_TOG (toggles USB <-> Bluetooth output).
  * Outer columns keep TAB / Shift-Caps / Ctrl and BSPC / ' / Esc.
  */
 
@@ -221,9 +223,9 @@
         fkeys {
             display-name = "FKEYS";
             bindings = <
-&trans &trans &trans &trans &trans &trans   &mmv MOVE_UP   &kp F12  &kp F7  &kp F8  &kp F9  &trans &trans
-&trans &trans &trans &trans &trans &trans   &mmv MOVE_LEFT &mkp LCLK &mmv MOVE_RIGHT   &kp F11  &kp F4  &kp F5  &kp F6  &trans &trans
-&trans &trans &trans &trans &trans &trans   &trans     &mmv MOVE_DOWN   &kp F10  &kp F1  &kp F2  &kp F3  &trans &trans
+&trans &trans &trans &trans &trans &trans   &bt BT_CLR    &kp F12  &kp F7  &kp F8  &kp F9  &trans &trans
+&trans &trans &trans &trans &trans &trans   &bt BT_PRV    &out OUT_TOG &bt BT_NXT   &kp F11  &kp F4  &kp F5  &kp F6  &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans     &bt BT_CLR_ALL   &kp F10  &kp F1  &kp F2  &kp F3  &trans &trans
                                             &trans &trans &trans   &trans &trans &trans
             >;
 
