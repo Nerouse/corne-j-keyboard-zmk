@@ -84,14 +84,7 @@
         tap-ms = <100>;
     };
 
-    /* NAV roller: twist right = Page Up, twist left = Scroll Down. */
-    nav_encoder: nav_encoder {
-        compatible = "zmk,behavior-sensor-rotate";
-        #sensor-binding-cells = <0>;
-        bindings = <&kp PG_UP>, <&msc SCRL_DOWN>;
-
-        tap-ms = <100>;
-    };
+    /* NAV and M_FLAG use &scroll_encoder: mouse-wheel scroll, same as BASE. */
 
     /* SCROLL layer roller: twist right = scroll right, twist left = scroll left. */
     side_scroll_encoder: side_scroll_encoder {
@@ -186,7 +179,7 @@
                                                        &trans  &trans  &trans            &trans  &trans  &trans
             >;
 
-            sensor-bindings = <&nav_encoder>;
+            sensor-bindings = <&scroll_encoder>;
         };
 
         m_flag {
@@ -198,7 +191,7 @@
                                             &trans &trans &trans   &trans &trans &trans
             >;
 
-            sensor-bindings = <&nav_encoder>;
+            sensor-bindings = <&scroll_encoder>;
         };
 
         mouse {
