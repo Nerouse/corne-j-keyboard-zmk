@@ -3,3 +3,7 @@ zmk/
 modules/
 tools/
 .west/
+
+# firmware blobs
+*.uf2
+*.zip
