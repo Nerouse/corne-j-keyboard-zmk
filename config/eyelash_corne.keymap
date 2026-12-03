@@ -18,7 +18,7 @@
  */
 
 #define ZMK_POINTING_DEFAULT_MOVE_VAL 1200  // 600
-#define ZMK_POINTING_DEFAULT_SCRL_VAL 25   // 10
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 60   // 10 -> 25 -> 60 (faster wheel step)
 
 #include <input/processors.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -75,11 +75,11 @@
         bindings = <&rgb_ug RGB_BRI>, <&rgb_ug RGB_BRD>;
     };
 
-    /* Roller on BASE = vertical scroll (right = down, left = up). */
+    /* Roller on BASE = vertical scroll. Twist LEFT = down, twist RIGHT = up. */
     scroll_encoder: scroll_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
-        bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
+        bindings = <&msc SCRL_UP>, <&msc SCRL_DOWN>;
 
         tap-ms = <100>;
     };
@@ -97,7 +97,7 @@
     side_scroll_encoder: side_scroll_encoder {
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
-        bindings = <&msc SCRL_LEFT>, <&msc SCRL_RIGHT>;
+        bindings = <&msc SCRL_RIGHT>, <&msc SCRL_LEFT>;
 
         tap-ms = <100>;
     };
