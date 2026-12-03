@@ -30,12 +30,13 @@
 #include <dt-bindings/zmk/rgb.h>
 
 #define BASE    0
-#define NUMBERS 1
-#define NAV     2
-#define M_FLAG  3
-#define MOUSE   4
-#define F_FLAG  5
-#define FKEYS   6
+#define SCROLL  1
+#define NUMBERS 2
+#define NAV     3
+#define M_FLAG  4
+#define MOUSE   5
+#define F_FLAG  6
+#define FKEYS   7
 
 &mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
 
@@ -79,6 +80,24 @@
         compatible = "zmk,behavior-sensor-rotate";
         #sensor-binding-cells = <0>;
         bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
+
+        tap-ms = <100>;
+    };
+
+    /* NAV roller: twist right = Page Up, twist left = Scroll Down. */
+    nav_encoder: nav_encoder {
+        compatible = "zmk,behavior-sensor-rotate";
+        #sensor-binding-cells = <0>;
+        bindings = <&kp PG_UP>, <&msc SCRL_DOWN>;
+
+        tap-ms = <100>;
+    };
+
+    /* SCROLL layer roller: twist right = scroll right, twist left = scroll left. */
+    side_scroll_encoder: side_scroll_encoder {
+        compatible = "zmk,behavior-sensor-rotate";
+        #sensor-binding-cells = <0>;
+        bindings = <&msc SCRL_RIGHT>, <&msc SCRL_LEFT>;
 
         tap-ms = <100>;
     };
@@ -127,11 +146,23 @@
             bindings = <
 &kp TAB   &kp Q   &kp W   &kp E   &kp R   &kp T          &mmv MOVE_UP              &kp Y   &kp U   &kp I      &kp O    &kp P     &kp BSPC
 &td0      &kp A   &kp S   &kp D   &kp F   &kp G          &mmv MOVE_LEFT  &mkp LCLK  &mmv MOVE_RIGHT  &kp H   &kp J   &kp K      &kp L    &kp SEMI  &kp SQT
-&kp LCTRL &kp Z   &kp X   &kp C   &kp V   &kp B          &kp C_PP                  &mmv MOVE_DOWN  &kp N   &kp M   &kp COMMA  &kp DOT  &kp FSLH  &kp ESC
-                                   &mo NUMBERS  &mo NAV  &kp RET            &kp LSHFT  &kp SPACE  &kp BSPC
+&kp LCTRL &kp Z   &kp X   &kp C   &kp V   &kp B          &tog SCROLL               &mmv MOVE_DOWN  &kp N   &kp M   &kp COMMA  &kp DOT  &kp FSLH  &kp ESC
+                                   &mo NUMBERS  &mo NAV  &kp RET            &kp SPACE  &kp BSPC  &kp LSHFT
             >;
 
             sensor-bindings = <&scroll_encoder>;
+        };
+
+        scroll {
+            display-name = "SCROLL";
+            bindings = <
+&trans &trans &trans &trans &trans &trans   &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans &trans &trans   &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans   &trans   &trans &trans &trans &trans &trans &trans
+                                            &trans &trans &trans   &trans &trans &trans
+            >;
+
+            sensor-bindings = <&side_scroll_encoder>;
         };
 
         numbers {
@@ -155,7 +186,7 @@
                                                        &trans  &trans  &trans            &trans  &trans  &trans
             >;
 
-            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+            sensor-bindings = <&nav_encoder>;
         };
 
         m_flag {
@@ -167,7 +198,7 @@
                                             &trans &trans &trans   &trans &trans &trans
             >;
 
-            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+            sensor-bindings = <&nav_encoder>;
         };
 
         mouse {
@@ -175,7 +206,7 @@
             bindings = <
 &trans &trans &trans &trans &trans &trans   &mmv MOVE_UP   &msc SCRL_LEFT  &msc SCRL_DOWN  &msc SCRL_UP  &msc SCRL_RIGHT  &trans &trans
 &trans &trans &trans &trans &trans &trans   &mmv MOVE_LEFT &mkp LCLK &mmv MOVE_RIGHT   &mmv MOVE_LEFT  &mmv MOVE_DOWN  &mmv MOVE_UP  &mmv MOVE_RIGHT  &trans &trans
-&trans &trans &trans &trans &trans &trans   &kp C_PP   &mmv MOVE_DOWN   &mkp MCLK  &mkp LCLK  &mkp RCLK  &trans &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans     &mmv MOVE_DOWN   &mkp MCLK  &mkp LCLK  &mkp RCLK  &trans &trans &trans
                                             &trans &trans &trans   &trans &trans &trans
             >;
 
@@ -199,7 +230,7 @@
             bindings = <
 &trans &trans &trans &trans &trans &trans   &mmv MOVE_UP   &kp F12  &kp F7  &kp F8  &kp F9  &trans &trans
 &trans &trans &trans &trans &trans &trans   &mmv MOVE_LEFT &mkp LCLK &mmv MOVE_RIGHT   &kp F11  &kp F4  &kp F5  &kp F6  &trans &trans
-&trans &trans &trans &trans &trans &trans   &kp C_PP   &mmv MOVE_DOWN   &kp F10  &kp F1  &kp F2  &kp F3  &trans &trans
+&trans &trans &trans &trans &trans &trans   &trans     &mmv MOVE_DOWN   &kp F10  &kp F1  &kp F2  &kp F3  &trans &trans
                                             &trans &trans &trans   &trans &trans &trans
             >;
 
