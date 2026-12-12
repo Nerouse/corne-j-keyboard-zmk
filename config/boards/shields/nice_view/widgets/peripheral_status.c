@@ -36,24 +36,27 @@ struct peripheral_status_state {
 };
 
 /*
- * Battery overlay, drawn straight into the cat bitmap (no backing box, so the
- * cat stays visible inside the battery).
+ * Battery overlay, drawn straight into the cat bitmap so the cat stays visible
+ * around it (there is no opaque backing box).
  *
- * The panel is 160x68 and the glass shows that framebuffer rotated 90 deg CCW,
- * so a horizontal battery at the bottom-centre of the glass is a VERTICAL strip
- * in framebuffer coordinates. Geometry below is verified by simulation:
- *   glass bottom-centre  <-  body x5..16 y17..46, nub x9..13 y47..49
+ * The panel is 160x68 and the glass shows that framebuffer rotated 90 deg, so
+ * the geometry below is written in GLASS coordinates and mapped back:
+ *     glass_x = fb_y            fb_y = glass_x
+ *     glass_y = 159 - fb_x      fb_x = 159 - glass_y
+ *
+ * The layout is the built-in nice!view battery (widgets/util.c draw_battery)
+ * scaled to this footprint, plus a charging bolt (see draw_bolt below).
+ * Footprint: glass bottom-centre, 30x12 at glass x17 y143.
  */
 #define CAT_W 160
 #define CAT_H 68
 #define CAT_STRIDE (CAT_W / 8)
 #define CAT_BYTES (8 + CAT_H * CAT_STRIDE)
 
-#define BAT_X 5
-#define BAT_Y 17
-#define BAT_W 12
-#define BAT_H 30
-#define BAT_B 2
+#define BAT_X 17
+#define BAT_Y 143
+#define BAT_W 27 /* body only; the nub adds 3 more */
+#define BAT_H 12
 
 static uint8_t cat_live[CAT_BYTES];
 
@@ -81,10 +84,55 @@ static void cat_px(int x, int y, bool ink) {
     }
 }
 
-static void cat_rect(int x, int y, int w, int h, bool ink) {
+/* glass-space rect -> framebuffer pixels (see the mapping note above) */
+static void glass_rect(int gx, int gy, int w, int h, bool ink) {
     for (int j = 0; j < h; j++) {
         for (int i = 0; i < w; i++) {
-            cat_px(x + i, y + j, ink);
+            cat_px(CAT_W - 1 - (gy + j), gx + i, ink);
+        }
+    }
+}
+
+/*
+ * Charging bolt, in glass space: white body with a 1px dark outline so it reads
+ * over both the dark level bar and the light interior.
+ *
+ * Note: the built-in bolt sprite (widgets/bolt.c) is 11x18, taller than this
+ * 12px battery. Blitted as-is it overflows and breaks the battery outline, so
+ * the same shape is redrawn at a size that fits the interior.
+ */
+#define BOLT_GW 7
+#define BOLT_GH 9
+static const uint8_t bolt_glyph[BOLT_GH] = {
+    0x06, /* ....##. */
+    0x0C, /* ...##.. */
+    0x18, /* ..##... */
+    0x30, /* .##.... */
+    0x7E, /* ######. */
+    0x0C, /* ...##.. */
+    0x18, /* ..##... */
+    0x30, /* .##.... */
+    0x60, /* ##..... */
+};
+
+static void draw_bolt(int gx0, int gy0) {
+    for (int j = 0; j < BOLT_GH; j++) { /* outline, then body wins over it */
+        for (int i = 0; i < BOLT_GW; i++) {
+            if (!(bolt_glyph[j] & (1 << (BOLT_GW - 1 - i)))) {
+                continue;
+            }
+            for (int dj = -1; dj <= 1; dj++) {
+                for (int di = -1; di <= 1; di++) {
+                    cat_px(CAT_W - 1 - (gy0 + j + dj), gx0 + i + di, true);
+                }
+            }
+        }
+    }
+    for (int j = 0; j < BOLT_GH; j++) {
+        for (int i = 0; i < BOLT_GW; i++) {
+            if (bolt_glyph[j] & (1 << (BOLT_GW - 1 - i))) {
+                cat_px(CAT_W - 1 - (gy0 + j), gx0 + i, false);
+            }
         }
     }
 }
@@ -92,15 +140,25 @@ static void cat_rect(int x, int y, int w, int h, bool ink) {
 static void draw_battery_overlay(const struct status_state *state) {
     memcpy(cat_live, cat.data, CAT_BYTES); /* start from the plain cat */
 
-    /* Light body + nub: the cat is dark down here, so the battery must be light. */
-    cat_rect(BAT_X + 4, BAT_Y + BAT_H, 5, 3, true); /* nub */
-    cat_rect(BAT_X, BAT_Y, BAT_W, BAT_H, true);     /* body */
+    /* Body: the built-in polarity (dark outline, light fill) - readable on the
+     * dithered cat, unlike a solid block which just looks blank. */
+    glass_rect(BAT_X, BAT_Y, BAT_W, BAT_H, true);
+    glass_rect(BAT_X + 1, BAT_Y + 1, BAT_W - 2, BAT_H - 2, false);
 
-    /* Dark charge bar so the level reads against the light body. */
-    int inner = BAT_H - 2 * BAT_B;
-    int fh = (inner * state->battery) / 100;
-    if (fh > 0) {
-        cat_rect(BAT_X + BAT_B, BAT_Y + BAT_B, BAT_W - 2 * BAT_B, fh, false);
+    /* Nub on the right, same as the built-in layout. */
+    glass_rect(BAT_X + BAT_W, BAT_Y + 3, 3, 6, true);
+    glass_rect(BAT_X + BAT_W + 1, BAT_Y + 4, 1, 4, false);
+
+    /* Level bar, grows from the left and stays inset inside the outline so the
+     * battery still reads as a battery at 100% instead of a solid block. */
+    int fw = ((BAT_W - 4) * state->battery) / 100;
+    if (fw > 0) {
+        glass_rect(BAT_X + 2, BAT_Y + 2, fw, BAT_H - 4, true);
+    }
+
+    /* Charging: bolt in the middle of the body. */
+    if (state->charging) {
+        draw_bolt(BAT_X + 10, BAT_Y + 2);
     }
 }
 
