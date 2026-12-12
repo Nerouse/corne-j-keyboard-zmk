@@ -89,19 +89,14 @@ static void cat_rect(int x, int y, int w, int h, bool ink) {
     }
 }
 
-static void cat_frame(int x, int y, int w, int h, int t, bool ink) {
-    cat_rect(x, y, w, t, ink);
-    cat_rect(x, y + h - t, w, t, ink);
-    cat_rect(x, y, t, h, ink);
-    cat_rect(x + w - t, y, t, h, ink);
-}
-
 static void draw_battery_overlay(const struct status_state *state) {
     memcpy(cat_live, cat.data, CAT_BYTES); /* start from the plain cat */
 
-    cat_rect(BAT_X + 4, BAT_Y + BAT_H, 5, 3, false);     /* nub */
-    cat_frame(BAT_X, BAT_Y, BAT_W, BAT_H, BAT_B, false); /* body outline */
+    /* Light body + nub: the cat is dark down here, so the battery must be light. */
+    cat_rect(BAT_X + 4, BAT_Y + BAT_H, 5, 3, true); /* nub */
+    cat_rect(BAT_X, BAT_Y, BAT_W, BAT_H, true);     /* body */
 
+    /* Dark charge bar so the level reads against the light body. */
     int inner = BAT_H - 2 * BAT_B;
     int fh = (inner * state->battery) / 100;
     if (fh > 0) {
